@@ -3,7 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>tracker in a tab</title>
+  <title>Tracker</title>
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <style>html,body{background:#121316;margin:0}</style>
+  <script>
+    (function () {
+      var dw = 1224, dh = 720, foot = 24, inset = 28;
+      var s = Math.min((innerWidth - inset) / dw, (innerHeight - foot - inset) / dh);
+      if (s >= 1) s = Math.max(1, Math.min(3, Math.floor(s)));
+      else {
+        var sw = Math.max(320, Math.floor(800 * s));
+        sw -= sw % 5;
+        s = sw / 800;
+      }
+      document.documentElement.style.setProperty("--s", String(s));
+    })();
+  </script>
   <link rel="stylesheet" href="style.css">
   <script src="coi-serviceworker.js"></script>
 </head>
@@ -17,73 +33,151 @@
             <div class="glass" id="glass">
               <canvas id="screen" width="800" height="480"></canvas>
               <div class="sheen"></div>
+              <button type="button" id="start" class="power">
+                <span class="power-label">Powering on…</span>
+              </button>
             </div>
-            <button type="button" id="start" class="power">
-              <span class="power-label">Click to power on</span>
-            </button>
           </div>
           <div class="screen-keys" id="screen-keys"></div>
           <div class="pads" id="pads"></div>
         </section>
         <section class="panel">
-          <div class="caps">
-            <button type="button" class="key cap note" data-btn="18" data-hint="f11"><span>note</span></button>
-            <button type="button" class="key cap instr" data-btn="19" data-hint="f12"><span>instr</span></button>
-            <button type="button" class="key cap fx" data-btn="21" data-hint="ctrl+="><span>fx</span></button>
-            <button type="button" class="key cap fx2" data-btn="20" data-hint="ctrl+−"><span>fx2</span></button>
-          </div>
-          <div class="transport">
-            <button type="button" class="key play" data-btn="23" data-hint="space" aria-label="play"><i></i></button>
-            <button type="button" class="key rec" data-btn="28" data-hint="enter" aria-label="record"><i></i></button>
-          </div>
-          <div class="fn">
-            <div class="slot"><span class="silk">params</span><button type="button" class="key" data-btn="8" data-hint="f1"></button></div>
-            <div class="slot"><span class="silk">perf</span><button type="button" class="key" data-btn="9" data-hint="f2"></button></div>
-            <div class="slot"><span class="silk">file</span><button type="button" class="key" data-btn="10" data-hint="f3"></button></div>
-            <div class="slot"><span class="silk">config</span><button type="button" class="key" data-btn="11" data-hint="f4"></button></div>
-            <div class="slot"><span class="silk">master</span><button type="button" class="key" data-btn="12" data-hint="f5"></button></div>
-          </div>
-          <div class="modes">
-            <div class="slot"><span class="silk">song</span><button type="button" class="key" data-btn="17" data-hint="f10"></button></div>
-            <div class="slot"><span class="silk">pattern</span><button type="button" class="key" data-btn="22" data-hint="`"></button></div>
-          </div>
-          <div class="sample-block">
-            <div class="sample">
-              <div class="slot"><span class="silk">load</span><button type="button" class="key" data-btn="13" data-hint="f6"></button></div>
-              <div class="slot"><span class="silk">play</span><button type="button" class="key" data-btn="14" data-hint="f7"></button></div>
-              <div class="slot"><span class="silk">edit</span><button type="button" class="key" data-btn="15" data-hint="f8"></button></div>
-              <div class="slot"><span class="silk">rec</span><button type="button" class="key" data-btn="16" data-hint="f9"></button></div>
+          <div class="cluster">
+            <div class="keys cols-4 caps">
+              <button type="button" class="key cap note" data-btn="18" data-hint="f11"><span>note</span></button>
+              <button type="button" class="key cap instr" data-btn="19" data-hint="f12"><span>instr</span></button>
+              <button type="button" class="key cap fx" data-btn="21" data-hint="ctrl+="><span>fx</span></button>
+              <button type="button" class="key cap fx2" data-btn="20" data-hint="ctrl+−"><span>fx2</span></button>
+            </div>
+            <div class="transport">
+              <button type="button" class="key play" data-btn="23" data-hint="space" aria-label="play"><svg viewBox="0 0 16 16"><path d="M5.6 3.4 12.6 8 5.6 12.6Z"/></svg></button>
+              <button type="button" class="key rec" data-btn="28" data-hint="enter" aria-label="record"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.3"/></svg></button>
+            </div>
+            <div class="keys cols-5">
+              <div class="slot one"><span class="silk">params</span><button type="button" class="key" data-btn="8" data-hint="f1" aria-label="params"></button></div>
+              <div class="slot one"><span class="silk">perf</span><button type="button" class="key" data-btn="9" data-hint="f2" aria-label="performance"></button></div>
+              <div class="slot one"><span class="silk">file</span><button type="button" class="key" data-btn="10" data-hint="f3" aria-label="file"></button></div>
+              <div class="slot one"><span class="silk">config</span><button type="button" class="key" data-btn="11" data-hint="f4" aria-label="config"></button></div>
+              <div class="slot one"><span class="silk">master</span><button type="button" class="key" data-btn="12" data-hint="f5" aria-label="master"></button></div>
+            </div>
+            <div class="keys cols-2">
+              <div class="slot one"><span class="silk">song</span><button type="button" class="key" data-btn="17" data-hint="f10" aria-label="song"></button></div>
+              <div class="slot one"><span class="silk">pattern</span><button type="button" class="key" data-btn="22" data-hint="`" aria-label="pattern"></button></div>
+            </div>
+            <div class="keys cols-4">
+              <div class="slot one"><span class="silk">load</span><button type="button" class="key" data-btn="13" data-hint="f6" aria-label="sample load"></button></div>
+              <div class="slot one"><span class="silk">play</span><button type="button" class="key" data-btn="14" data-hint="f7" aria-label="sample play"></button></div>
+              <div class="slot one"><span class="silk">edit</span><button type="button" class="key" data-btn="15" data-hint="f8" aria-label="sample edit"></button></div>
+              <div class="slot one"><span class="silk">rec</span><button type="button" class="key" data-btn="16" data-hint="f9" aria-label="sample record"></button></div>
+            </div>
+            <div class="keys cols-4">
+              <div class="slot two"><span class="silk"><small>paste</small>copy</span><button type="button" class="key" data-btn="24" data-hint="ctrl+c" aria-label="copy"></button></div>
+              <div class="slot two"><span class="silk">insert</span><button type="button" class="key" data-btn="25" data-hint="ins" aria-label="insert"></button></div>
+              <div class="slot two"><span class="silk">delete</span><button type="button" class="key" data-btn="27" data-hint="bksp" aria-label="delete"></button></div>
+              <div class="slot two"><span class="silk">shift</span><button type="button" class="key" data-btn="29" data-hint="shift" aria-label="shift"></button></div>
             </div>
           </div>
-          <div class="edit">
-            <div class="slot"><span class="silk">copy<small>paste</small></span><button type="button" class="key" data-btn="24" data-hint="ctrl+c"></button></div>
-            <div class="slot"><span class="silk">insert</span><button type="button" class="key" data-btn="25" data-hint="ins"></button></div>
-            <div class="slot"><span class="silk">delete</span><button type="button" class="key" data-btn="27" data-hint="bksp"></button></div>
-            <div class="slot"><span class="silk">shift</span><button type="button" class="key" data-btn="29" data-hint="shift"></button></div>
-          </div>
           <div class="nav">
-            <div class="dpad">
-              <button type="button" class="key arrow up" data-btn="26" data-hint="alt+↑" aria-label="up"><svg viewBox="0 0 12 12"><path d="M6 1.2 11 10.2H1Z"/></svg></button>
-              <button type="button" class="key arrow left" data-btn="30" data-hint="alt+←" aria-label="left"><svg viewBox="0 0 12 12"><path d="M1.2 6 10.2 1V11Z"/></svg></button>
-              <button type="button" class="key arrow down" data-btn="31" data-hint="alt+↓" aria-label="down"><svg viewBox="0 0 12 12"><path d="M6 10.8 1 1.8h10Z"/></svg></button>
-              <button type="button" class="key arrow right" data-btn="32" data-hint="alt+→" aria-label="right"><svg viewBox="0 0 12 12"><path d="M10.8 6 1.8 11V1Z"/></svg></button>
+            <div class="dpad" role="group" aria-label="arrows">
+              <span></span>
+              <button type="button" class="key arr" data-btn="26" data-hint="alt+↑" aria-label="up"><svg viewBox="0 0 16 16"><path d="M8 3 13.2 12.4H2.8Z"/></svg></button>
+              <span></span>
+              <button type="button" class="key arr" data-btn="30" data-hint="alt+←" aria-label="left"><svg viewBox="0 0 16 16"><path d="M3 8 12.4 2.8v10.4Z"/></svg></button>
+              <span></span>
+              <button type="button" class="key arr" data-btn="32" data-hint="alt+→" aria-label="right"><svg viewBox="0 0 16 16"><path d="M13 8 3.6 13.2V2.8Z"/></svg></button>
+              <span></span>
+              <button type="button" class="key arr" data-btn="31" data-hint="alt+↓" aria-label="down"><svg viewBox="0 0 16 16"><path d="M8 13 2.8 3.6h10.4Z"/></svg></button>
+              <span></span>
             </div>
             <div class="jog" id="jog" role="slider" aria-label="jog wheel" aria-valuemin="0" aria-valuemax="0" tabindex="0">
               <div class="jog-rotor" id="jog-rotor">
-                <div class="jog-knurl"></div>
-                <div class="jog-cap"></div>
-                <div class="jog-notch"></div>
+                <svg viewBox="0 0 100 100" aria-hidden="true">
+            <line x1="50.00" y1="13.80" x2="50.00" y2="3.80" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="53.16" y1="13.94" x2="54.03" y2="3.98" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="56.29" y1="14.35" x2="58.02" y2="4.50" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="59.37" y1="15.03" x2="61.96" y2="5.37" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="62.38" y1="15.98" x2="65.80" y2="6.59" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="65.30" y1="17.19" x2="69.52" y2="8.13" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="68.10" y1="18.65" x2="73.10" y2="9.99" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="70.76" y1="20.35" x2="76.50" y2="12.16" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="73.27" y1="22.27" x2="79.70" y2="14.61" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="75.60" y1="24.40" x2="82.67" y2="17.33" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="77.73" y1="26.73" x2="85.39" y2="20.30" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="79.65" y1="29.24" x2="87.84" y2="23.50" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="81.35" y1="31.90" x2="90.01" y2="26.90" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="82.81" y1="34.70" x2="91.87" y2="30.48" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="84.02" y1="37.62" x2="93.41" y2="34.20" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="84.97" y1="40.63" x2="94.63" y2="38.04" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="85.65" y1="43.71" x2="95.50" y2="41.98" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="86.06" y1="46.84" x2="96.02" y2="45.97" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="86.20" y1="50.00" x2="96.20" y2="50.00" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="86.06" y1="53.16" x2="96.02" y2="54.03" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="85.65" y1="56.29" x2="95.50" y2="58.02" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="84.97" y1="59.37" x2="94.63" y2="61.96" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="84.02" y1="62.38" x2="93.41" y2="65.80" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="82.81" y1="65.30" x2="91.87" y2="69.52" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="81.35" y1="68.10" x2="90.01" y2="73.10" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="79.65" y1="70.76" x2="87.84" y2="76.50" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="77.73" y1="73.27" x2="85.39" y2="79.70" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="75.60" y1="75.60" x2="82.67" y2="82.67" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="73.27" y1="77.73" x2="79.70" y2="85.39" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="70.76" y1="79.65" x2="76.50" y2="87.84" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="68.10" y1="81.35" x2="73.10" y2="90.01" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="65.30" y1="82.81" x2="69.52" y2="91.87" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="62.38" y1="84.02" x2="65.80" y2="93.41" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="59.37" y1="84.97" x2="61.96" y2="94.63" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="56.29" y1="85.65" x2="58.02" y2="95.50" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="53.16" y1="86.06" x2="54.03" y2="96.02" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="50.00" y1="86.20" x2="50.00" y2="96.20" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="46.84" y1="86.06" x2="45.97" y2="96.02" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="43.71" y1="85.65" x2="41.98" y2="95.50" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="40.63" y1="84.97" x2="38.04" y2="94.63" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="37.62" y1="84.02" x2="34.20" y2="93.41" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="34.70" y1="82.81" x2="30.48" y2="91.87" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="31.90" y1="81.35" x2="26.90" y2="90.01" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="29.24" y1="79.65" x2="23.50" y2="87.84" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="26.73" y1="77.73" x2="20.30" y2="85.39" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="24.40" y1="75.60" x2="17.33" y2="82.67" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="22.27" y1="73.27" x2="14.61" y2="79.70" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="20.35" y1="70.76" x2="12.16" y2="76.50" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="18.65" y1="68.10" x2="9.99" y2="73.10" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="17.19" y1="65.30" x2="8.13" y2="69.52" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="15.98" y1="62.38" x2="6.59" y2="65.80" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="15.03" y1="59.37" x2="5.37" y2="61.96" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="14.35" y1="56.29" x2="4.50" y2="58.02" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="13.94" y1="53.16" x2="3.98" y2="54.03" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="13.80" y1="50.00" x2="3.80" y2="50.00" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="13.94" y1="46.84" x2="3.98" y2="45.97" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="14.35" y1="43.71" x2="4.50" y2="41.98" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="15.03" y1="40.63" x2="5.37" y2="38.04" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="15.98" y1="37.62" x2="6.59" y2="34.20" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="17.19" y1="34.70" x2="8.13" y2="30.48" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="18.65" y1="31.90" x2="9.99" y2="26.90" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="20.35" y1="29.24" x2="12.16" y2="23.50" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="22.27" y1="26.73" x2="14.61" y2="20.30" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="24.40" y1="24.40" x2="17.33" y2="17.33" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="26.73" y1="22.27" x2="20.30" y2="14.61" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="29.24" y1="20.35" x2="23.50" y2="12.16" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="31.90" y1="18.65" x2="26.90" y2="9.99" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="34.70" y1="17.19" x2="30.48" y2="8.13" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="37.62" y1="15.98" x2="34.20" y2="6.59" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="40.63" y1="15.03" x2="38.04" y2="5.37" stroke="#1c1f24" stroke-width="1.35"/>
+            <line x1="43.71" y1="14.35" x2="41.98" y2="4.50" stroke="#a0a6ae" stroke-width="1.35"/>
+            <line x1="46.84" y1="13.94" x2="45.97" y2="3.98" stroke="#1c1f24" stroke-width="1.35"/>
+                </svg>
+                <i class="jog-notch"></i>
               </div>
+              <div class="jog-cap"></div>
             </div>
           </div>
         </section>
       </div>
     </div>
   </div>
-  <footer>
+  <footer class="foot">
     <p>Polyend Tracker CE firmware running in your browser · WebAssembly + AudioWorklet <a href="about.html">credits</a></p>
+    <button type="button" id="keys-toggle" class="keys-toggle" aria-pressed="false">keys</button>
   </footer>
-  <button type="button" id="keys-toggle" class="keys-toggle" aria-pressed="false">keys</button>
   <p id="status" class="sr">starting</p>
   <input id="wav-file" type="file" accept=".wav,audio/wav" hidden>
   <script src="app.js"></script>

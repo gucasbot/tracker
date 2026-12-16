@@ -73,18 +73,25 @@
   }
 
   function fitScreen() {
-    const availW = window.innerWidth - 8;
-    const availH = window.innerHeight - 34;
-    let s = 1;
-    if (availW >= 1236 * 2 && availH >= 748 * 2) {
-      s = 2;
-    }
-    if (availW >= 1236 * 3 && availH >= 748 * 3) {
-      s = 3;
+    const foot = document.querySelector(".foot");
+    const footH = foot ? foot.offsetHeight : 24;
+    const inset = 28;
+    const availW = window.innerWidth - inset;
+    const availH = window.innerHeight - footH - inset;
+    let s = Math.min(availW / 1224, availH / 720);
+    if (s >= 1) {
+      s = Math.max(1, Math.min(3, Math.floor(s)));
+    } else {
+      let sw = Math.max(320, Math.floor(800 * s));
+      sw -= sw % 5;
+      s = sw / 800;
     }
     document.documentElement.style.setProperty("--s", String(s));
-    screen.style.width = (800 * s) + "px";
-    screen.style.height = (480 * s) + "px";
+    const sw = Math.round(800 * s);
+    const sh = Math.round(480 * s);
+    screen.style.width = sw + "px";
+    screen.style.height = sh + "px";
+    screen.style.imageRendering = Number.isInteger(s) ? "pixelated" : "auto";
   }
   fitScreen();
   window.addEventListener("resize", fitScreen);
@@ -551,7 +558,9 @@
       access.onstatechange = function () { access.inputs.forEach(attach); };
       output = access.outputs.values().next().value || null;
     } catch (error) {
-      console.warn(error);
+      if (!error || error.name !== "InvalidStateError") {
+        console.warn(error);
+      }
     }
   }
 
