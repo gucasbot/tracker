@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>tracker in a tab</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="coi-serviceworker.js"></script>
+</head>
+<body>
+  <main>
+    <div class="device" id="device">
+      <div class="bezel">
+        <canvas id="screen" width="800" height="480"></canvas>
+      </div>
+      <div class="screen-keys" id="screen-keys"></div>
+      <div class="keys" id="keys"></div>
+      <div class="lower">
+        <div class="pads" id="pads"></div>
+        <div class="side">
+          <div class="arrows">
+            <button type="button" data-btn="26" class="arrow">up</button>
+            <button type="button" data-btn="30" class="arrow">left</button>
+            <button type="button" data-btn="32" class="arrow">right</button>
+            <button type="button" data-btn="31" class="arrow">down</button>
+          </div>
+          <div class="jog" id="jog">
+            <button type="button" data-jog="-1">−</button>
+            <span>jog</span>
+            <button type="button" data-jog="1">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="caption">polyend tracker firmware compiled to wasm, running in your browser</p>
+    <p class="links"><a href="about.html">credits / how it works</a></p>
+    <p id="status" class="status">starting</p>
+    <section class="map">
+      <h2>keys</h2>
+      <p>1–8 screen keys. arrows and the mouse wheel turn the jog. alt+arrows are the device arrows. shift is shift. space play, enter rec, backspace delete, insert insert, ctrl+c copy.</p>
+      <p>f1 params, f2 performance, f3 file, f4 config, f5 master, f6 sample load, f7 sample play, f8 sample edit, f9 sample rec, f10 song, f11 note, f12 instrument. ` pattern, ctrl+− volume, ctrl+= fx.</p>
+      <p>pads, top to bottom: the top row is the mouse. then qwertyuiop[], asdfghjkl;'\ and zxcvbnm,./-=.</p>
+      <p class="drop">drop a wav anywhere on the device. <label>or choose one<input id="wav-file" type="file" accept=".wav,audio/wav"></label></p>
+    </section>
+  </main>
+  <button type="button" id="start" class="start">click to start audio</button>
+  <script src="app.js"></script>
+</body>
+</html>

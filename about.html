@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>how tracker in a tab works</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="coi-serviceworker.js"></script>
+</head>
+<body>
+  <main class="map">
+    <p><a href="index.html">back to the tracker</a></p>
+    <h2>credits</h2>
+    <p>The sequencer, sampler, audio engine and interface are the Polyend Tracker Community Edition firmware, written by Polyend and released on 2 November 2026. This page compiles that C and C++ to WebAssembly. It is not a reimplementation.</p>
+    <p>The firmware is MIT-licensed with a wholesale commercial-clone restriction. The text is in LICENSE. Factory synthesizer binaries that shipped as closed .psyn files are not included. The demo kicks, snare, hat and bass were generated for this port and are CC0.</p>
+    <h2>what was swapped</h2>
+    <p>The original product is the MK66 Tracker. Its hardware sits behind the Platform interface. This port keeps that core and replaces the platform: a software FT81x draws the 800×480 display list into a canvas, FatFs stores the project on a 64 MB RAM disk that is saved to the Origin Private File System, and the audio callback runs on an AudioWorklet thread. Buttons, pads and the jog wheel are the same input callbacks the firmware already had. WebMIDI is wired to the USB MIDI port.</p>
+    <h2>what is stubbed</h2>
+    <p>The original Tracker has no PolySynth, so the synth plugin host is not built. FM radio is not initialized. The battery always reads full. USB audio and USB storage are not attached. The SGTL5000 codec’s volume is remembered and not applied to extra hardware. JPEG loading, .ptfx editor plugins and firmware flashing have no browser equivalent. Power-off is logged and the page keeps running.</p>
+    <h2>keys</h2>
+    <p>1–8 are the screen keys. Arrow keys and the mouse wheel turn the jog; alt+arrows are the device arrows. Shift is shift. Space is play, enter is record, backspace or delete removes a step, insert inserts, and ctrl+c copies.</p>
+    <p>F1 params, F2 performance, F3 file, F4 config, F5 master, F6 sample load, F7 sample play, F8 sample edit, F9 sample record, F10 song, F11 note, F12 instrument. Backquote is pattern, ctrl+minus is volume, ctrl+equal is fx.</p>
+    <p>The pad grid is four rows of twelve. The top row is mouse only. Under it: q w e r t y u i o p [ ] then a s d f g h j k l ; ' \ then z x c v b n m , . / - =.</p>
+    <p>Drop a wav on the device to put it in Samples/ on the virtual card. The first boot already has four short samples and writes a pattern on tracks 1–4.</p>
+  </main>
+</body>
+</html>
