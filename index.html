@@ -19,7 +19,7 @@
   <style>html,body{background:#121316;margin:0}</style>
   <script>
     (function () {
-      var dw = 1224, dh = 720, foot = 22, inset = 28;
+      var dw = 1174, dh = 863, foot = 22, inset = 28;
       var s = Math.min((innerWidth - inset) / dw, (innerHeight - foot - inset) / dh);
       if (s >= 1) s = Math.max(1, Math.min(3, Math.floor(s)));
       else {
@@ -64,56 +64,39 @@
           <div class="pads" id="pads"></div>
         </section>
         <section class="panel">
-          <div class="cluster">
-            <div class="keys cols-4 caps">
-              <button type="button" class="key cap note" data-btn="18" data-hint="f11"><span>note</span></button>
-              <button type="button" class="key cap instr" data-btn="19" data-hint="f12"><span>instr</span></button>
-              <button type="button" class="key cap fx" data-btn="21" data-hint="ctrl+="><span>fx</span></button>
-              <button type="button" class="key cap fx2" data-btn="20" data-hint="ctrl+−"><span>fx2</span></button>
-            </div>
-            <div class="keys cols-5">
-              <div class="slot one"><span class="silk">params</span><button type="button" class="key" data-btn="8" data-hint="f1" aria-label="params"></button></div>
-              <div class="slot one"><span class="silk">perf</span><button type="button" class="key" data-btn="9" data-hint="f2" aria-label="performance"></button></div>
-              <div class="slot one"><span class="silk">file</span><button type="button" class="key" data-btn="10" data-hint="f3" aria-label="file"></button></div>
-              <div class="slot one"><span class="silk">config</span><button type="button" class="key" data-btn="11" data-hint="f4" aria-label="config"></button></div>
-              <div class="slot one"><span class="silk">master</span><button type="button" class="key" data-btn="12" data-hint="f5" aria-label="master"></button></div>
-            </div>
-            <div class="keys modes">
-              <div class="slot one"><span class="silk">song</span><button type="button" class="key" data-btn="17" data-hint="f10" aria-label="song"></button></div>
-              <div class="slot one"><span class="silk">pattern</span><button type="button" class="key" data-btn="22" data-hint="`" aria-label="pattern"></button></div>
-            </div>
-            <div class="keys cols-4">
-              <div class="slot one"><span class="silk">load</span><button type="button" class="key" data-btn="13" data-hint="f6" aria-label="sample load"></button></div>
-              <div class="slot one"><span class="silk">play</span><button type="button" class="key" data-btn="14" data-hint="f7" aria-label="sample play"></button></div>
-              <div class="slot one"><span class="silk">edit</span><button type="button" class="key" data-btn="15" data-hint="f8" aria-label="sample edit"></button></div>
-              <div class="slot one"><span class="silk">rec</span><button type="button" class="key" data-btn="16" data-hint="f9" aria-label="sample record"></button></div>
-            </div>
-            <div class="keys cols-4">
-              <div class="slot one"><span class="silk"><small>paste</small>copy</span><button type="button" class="key" data-btn="24" data-hint="ctrl+c" aria-label="copy"></button></div>
-              <div class="slot one"><span class="silk">insert</span><button type="button" class="key" data-btn="25" data-hint="ins" aria-label="insert"></button></div>
-              <div class="slot one"><span class="silk">delete</span><button type="button" class="key" data-btn="27" data-hint="bksp" aria-label="delete"></button></div>
-              <div class="slot one"><span class="silk">shift</span><button type="button" class="key" data-btn="29" data-hint="shift" aria-label="shift"></button></div>
-            </div>
-            <div class="transport">
-              <button type="button" class="key play" data-btn="23" data-hint="space" aria-label="play"><svg viewBox="0 0 16 16"><path d="M5.6 3.4 12.6 8 5.6 12.6Z"/></svg></button>
-              <button type="button" class="key rec" data-btn="28" data-hint="enter" aria-label="record"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.3"/></svg></button>
-            </div>
+          <div class="matrix" aria-label="function keys">
+            <button type="button" class="key" data-btn="8" data-hint="f1" aria-label="Instrument parameters"><span class="klabel">Instrument<br>Parameters</span></button>
+            <button type="button" class="key" data-btn="9" data-hint="f2" aria-label="Perform"><span class="klabel">Perform</span></button>
+            <button type="button" class="key" data-btn="10" data-hint="f3" aria-label="File"><span class="klabel">File</span></button>
+            <button type="button" class="key" data-btn="11" data-hint="f4" aria-label="Config"><span class="klabel">Config</span></button>
+            <button type="button" class="key" data-btn="12" data-hint="f5" aria-label="Master"><span class="klabel">Master</span></button>
+            <button type="button" class="key" data-btn="13" data-hint="f6" aria-label="Sample loader"><span class="klabel">Sample<br>Loader</span></button>
+            <button type="button" class="key" data-btn="14" data-hint="f7" aria-label="Sample playback"><span class="klabel">Sample<br>Playback</span></button>
+            <button type="button" class="key" data-btn="15" data-hint="f8" aria-label="Sample editor"><span class="klabel">Sample<br>Editor</span></button>
+            <button type="button" class="key" data-btn="16" data-hint="f9" aria-label="Sample recorder"><span class="klabel">Sample<br>Recorder</span></button>
+            <button type="button" class="key" data-btn="17" data-hint="f10" aria-label="Song"><span class="klabel">Song</span></button>
+            <button type="button" class="key note" data-btn="18" data-hint="f11" aria-label="Note"><span class="klabel">Note</span></button>
+            <button type="button" class="key instr" data-btn="19" data-hint="f12" aria-label="Instrument"><span class="klabel">Instrument</span></button>
+            <button type="button" class="key fx" data-btn="21" data-hint="ctrl+=" aria-label="FX1"><span class="klabel">FX1</span></button>
+            <button type="button" class="key fx2" data-btn="20" data-hint="ctrl+−" aria-label="FX2"><span class="klabel">FX2</span></button>
+            <button type="button" class="key" data-btn="22" data-hint="`" aria-label="Pattern"><span class="klabel">Pattern</span></button>
           </div>
-          <div class="nav">
-            <div class="dpad" role="group" aria-label="arrows">
-              <span></span>
-              <button type="button" class="key arr" data-btn="26" data-hint="↑" aria-label="up"><svg viewBox="0 0 16 16"><path d="M8 3.2 12.8 12.2H3.2Z"/></svg></button>
-              <span></span>
-              <button type="button" class="key arr" data-btn="30" data-hint="←" aria-label="left"><svg viewBox="0 0 16 16"><path d="M3.2 8 12.2 3.2v9.6Z"/></svg></button>
-              <span></span>
-              <button type="button" class="key arr" data-btn="32" data-hint="→" aria-label="right"><svg viewBox="0 0 16 16"><path d="M12.8 8 3.8 12.8V3.2Z"/></svg></button>
-              <span></span>
-              <button type="button" class="key arr" data-btn="31" data-hint="↓" aria-label="down"><svg viewBox="0 0 16 16"><path d="M8 12.8 3.2 3.8h9.6Z"/></svg></button>
-              <span></span>
-            </div>
+          <div class="block-gap"></div>
+          <div class="matrix" aria-label="transport and arrows">
+            <button type="button" class="key" data-btn="23" data-hint="space" aria-label="Play"><span class="klabel">Play</span></button>
+            <button type="button" class="key" data-btn="24" data-hint="ctrl+c" aria-label="Copy"><span class="ksub">Paste</span><span class="klabel">Copy</span></button>
+            <button type="button" class="key" data-btn="25" data-hint="ins" aria-label="Insert"><span class="ksub">Home</span><span class="klabel">Insert</span></button>
+            <button type="button" class="key arr" data-btn="26" data-hint="↑" aria-label="up"><svg viewBox="0 0 16 16"><path d="M8 3.2 12.6 12.2H3.4Z"/></svg></button>
+            <button type="button" class="key" data-btn="27" data-hint="bksp" aria-label="Delete"><span class="ksub">Backspace</span><span class="klabel">Delete</span></button>
+            <button type="button" class="key rec" data-btn="28" data-hint="enter" aria-label="Record"><span class="klabel">Rec</span></button>
+            <button type="button" class="key" data-btn="29" data-hint="shift" aria-label="Shift"><span class="klabel">Shift</span></button>
+            <button type="button" class="key arr" data-btn="30" data-hint="←" aria-label="left"><svg viewBox="0 0 16 16"><path d="M3.4 8 12.4 3.4v9.2Z"/></svg></button>
+            <button type="button" class="key arr" data-btn="31" data-hint="↓" aria-label="down"><svg viewBox="0 0 16 16"><path d="M8 12.8 3.4 3.8h9.2Z"/></svg></button>
+            <button type="button" class="key arr" data-btn="32" data-hint="→" aria-label="right"><svg viewBox="0 0 16 16"><path d="M12.6 8 3.6 12.6V3.4Z"/></svg></button>
+          </div>
+          <div class="jog-well">
             <div class="jog" id="jog" role="slider" aria-label="jog wheel" aria-valuemin="0" aria-valuemax="0" tabindex="0" data-hint="alt ↑↓  [ ]">
               <div class="jog-rotor" id="jog-rotor">
-                <div class="jog-knurl"></div>
                 <i class="jog-notch"></i>
                 <div class="jog-cap"></div>
               </div>

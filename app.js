@@ -31,7 +31,6 @@
     el.className = "key";
     el.dataset.btn = String(i);
     el.dataset.hint = String(i + 1);
-    el.textContent = String(i + 1);
     el.setAttribute("aria-label", "screen " + (i + 1));
     screenKeys.appendChild(el);
     const hit = document.createElement("button");
@@ -88,7 +87,7 @@
     const inset = 28;
     const availW = window.innerWidth - inset;
     const availH = window.innerHeight - footH - inset;
-    let s = Math.min(availW / 1224, availH / 720);
+    let s = Math.min(availW / 1174, availH / 863);
     if (s >= 1) {
       s = Math.max(1, Math.min(3, Math.floor(s)));
     } else {
@@ -313,11 +312,13 @@
   function wireControls() {
     document.querySelectorAll("[data-btn]").forEach(function (el) {
       const id = Number(el.dataset.btn);
+      let heldPointer = false;
       el.addEventListener("pointerdown", function (event) {
-        if (!mod) {
+        if (!mod || heldPointer) {
           return;
         }
         event.preventDefault();
+        heldPointer = true;
         if (armed) {
           mod._tracker_resume_audio();
         }
@@ -326,7 +327,12 @@
         setDown(id, true);
         try { el.setPointerCapture(event.pointerId); } catch (err) {}
       });
+      el.addEventListener("click", function (event) { event.preventDefault(); });
       const up = function () {
+        if (!heldPointer) {
+          return;
+        }
+        heldPointer = false;
         if (mod) {
           mod._tracker_push_button(id, 0);
         }
@@ -334,6 +340,7 @@
       };
       el.addEventListener("pointerup", up);
       el.addEventListener("pointercancel", up);
+      el.addEventListener("lostpointercapture", up);
     });
     document.querySelectorAll("[data-pad]").forEach(function (el) {
       const id = Number(el.dataset.pad);
