@@ -41,17 +41,17 @@
     soft.appendChild(hit);
   }
 
-  const nudge = document.querySelector("#nudge");
-  try {
-    if (localStorage.getItem("tracker-nudge") === "1") {
-      nudge.hidden = true;
-    }
-  } catch (err) {}
-  document.querySelector("#nudge-dismiss").addEventListener("click", function (event) {
+  const howto = document.querySelector("#howto");
+  const gate = document.querySelector("#gate");
+  const gateText = document.querySelector("#gate-text");
+  let steerPattern = false;
+  let steered = false;
+  let handsOn = false;
+  document.querySelector("#howto-dismiss").addEventListener("click", function (event) {
     event.preventDefault();
     event.stopPropagation();
-    nudge.hidden = true;
-    try { localStorage.setItem("tracker-nudge", "1"); } catch (err) {}
+    howto.hidden = true;
+    try { localStorage.setItem("tracker-howto", "1"); } catch (err) {}
   });
 
   const padHints = [];
@@ -106,11 +106,20 @@
       s = sw / 800;
     }
     document.documentElement.style.setProperty("--s", String(s));
+    document.documentElement.classList.toggle("too-small", s < 0.72);
     const sw = Math.round(800 * s);
     const sh = Math.round(480 * s);
     screen.style.width = sw + "px";
     screen.style.height = sh + "px";
     screen.style.imageRendering = Number.isInteger(s) ? "pixelated" : "auto";
+    const blocked = document.body.classList.contains("unsupported");
+    document.body.classList.toggle("too-small", s < 0.72);
+    if (!blocked && s < 0.72) {
+      gate.hidden = false;
+      gateText.textContent = "This window is too small to use the instrument. Widen it to about 1000 pixels, or turn a tablet sideways. A phone can read the credits page.";
+    } else if (!blocked) {
+      gate.hidden = true;
+    }
   }
   fitScreen();
   window.addEventListener("resize", fitScreen);
@@ -121,22 +130,48 @@
     keysToggle.setAttribute("aria-pressed", on ? "true" : "false");
   });
 
-  if (!window.crossOriginIsolated || !window.SharedArrayBuffer) {
-    const reloads = Number(sessionStorage.getItem("tracker-coi-reloads") || "0");
-    labelEl.textContent = reloads >= 2 ? "Reload the page" : "Powering on…";
+  function showGate(text) {
+    document.body.classList.add("unsupported");
+    document.body.classList.remove("too-small");
+    gate.hidden = false;
+    gateText.textContent = text;
     startEl.disabled = true;
-    say(labelEl.textContent);
-    return;
+    say(text);
   }
 
-  labelEl.textContent = "Powering on…";
-  startEl.disabled = true;
-
-  const script = document.createElement("script");
-  script.src = "tracker.js";
-  script.onload = function () { boot().catch(function (error) { fail(String(error)); }); };
-  script.onerror = function () { fail("tracker.js did not load"); };
-  document.body.appendChild(script);
+  function beginFirmware() {
+    if (!window.crossOriginIsolated || typeof SharedArrayBuffer !== "function") {
+      const reloads = Number(sessionStorage.getItem("tracker-coi-reloads") || "0");
+      if (reloads >= 2) {
+        showGate("This page could not enable the shared memory the audio thread needs. Open it over http on a computer, and let the service worker reload the tab once. Chrome, Edge, and Firefox work. WebGPU is not used.");
+      } else {
+        labelEl.textContent = "Preparing the page…";
+        startEl.disabled = true;
+        say("preparing the page");
+      }
+      return;
+    }
+    if (typeof AudioWorkletNode !== "function") {
+      showGate("This browser has no AudioWorklet, so the instrument cannot run. Use a current Chrome, Edge, or Firefox. WebGPU is not used.");
+      return;
+    }
+    if (document.body.classList.contains("too-small")) {
+      return;
+    }
+    labelEl.textContent = "Loading the firmware…";
+    startEl.disabled = true;
+    const script = document.createElement("script");
+    script.src = "tracker.js";
+    script.onload = function () { boot().catch(function (error) { fail(String(error)); }); };
+    script.onerror = function () { fail("tracker.js did not load"); };
+    document.body.appendChild(script);
+  }
+  beginFirmware();
+  window.addEventListener("resize", function () {
+    if (!mod && !document.body.classList.contains("unsupported") && !document.body.classList.contains("too-small") && !document.querySelector("script[src='tracker.js']")) {
+      beginFirmware();
+    }
+  });
 
   function fail(text) {
     labelEl.textContent = text;
@@ -155,13 +190,23 @@
     startEl.classList.add("gone");
     startEl.disabled = true;
     wireMidi();
+    let seen = false;
+    try { seen = localStorage.getItem("tracker-howto") === "1"; } catch (err) {}
+    if (!seen) {
+      setTimeout(function () { howto.hidden = false; }, 2800);
+    }
   }
 
   async function boot() {
     say("loading firmware");
     mod = await createTracker({
       locateFile: function (pathName) { return pathName; },
-      print: function (text) { console.log(text); },
+      print: function (text) {
+        console.log(text);
+        if (String(text).indexOf("demo pattern is playing") !== -1) {
+          steerPattern = true;
+        }
+      },
       printErr: function (text) { console.error(text); },
       onRuntimeInitialized: function () { loadDisk(this); }
     });
@@ -335,6 +380,9 @@
   let listArmed = false;
 
   function noteButton(id) {
+    if (!steered) {
+      handsOn = true;
+    }
     if (id === 15) {
       sampleMain = true;
       preferList = true;
@@ -667,6 +715,12 @@
   }
 
   function paint() {
+    if (steerPattern && !steered && !handsOn && mod) {
+      steered = true;
+      mod._tracker_push_button(22, 1);
+      mod._tracker_push_button(22, 0);
+      noteButton(22);
+    }
     if (mod) {
       const seqPtr = mod._tracker_frame_seq_ptr();
       const seqView = new Int32Array(mod.HEAPU8.buffer, seqPtr, 1);

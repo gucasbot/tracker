@@ -161,33 +161,63 @@ canvas {
   cursor: pointer;
 }
 
-.panel { position: relative; }
-.nudge {
+.howto {
   position: absolute;
-  z-index: 2;
-  right: 0;
-  top: 54%;
-  width: calc(124px * var(--s));
+  z-index: 4;
+  left: 50%;
+  bottom: 14%;
+  transform: translateX(-50%);
+  width: min(440px, 78%);
   margin: 0;
-  color: rgba(198, 204, 210, 0.82);
-  font-size: calc(11px * var(--s));
-  line-height: 1.35;
-  text-align: right;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
-  pointer-events: none;
+  padding: calc(12px * var(--s)) calc(14px * var(--s));
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: calc(8px * var(--s));
+  background: rgba(8, 9, 11, 0.88);
+  color: #f2f4f6;
+  font-size: calc(13px * var(--s));
+  line-height: 1.4;
+  text-align: center;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
 }
-.nudge[hidden] { display: none; }
-.nudge button {
-  pointer-events: auto;
-  margin-left: calc(6px * var(--s));
+.howto[hidden] { display: none; }
+.howto p { margin: 0 0 calc(8px * var(--s)); }
+.howto button {
   border: 0;
-  padding: 0;
-  background: transparent;
-  color: rgba(232, 236, 240, 0.78);
+  border-radius: 999px;
+  padding: calc(4px * var(--s)) calc(12px * var(--s));
+  background: rgba(255, 255, 255, 0.12);
+  color: #f4f6f8;
   font: inherit;
-  text-decoration: underline;
+  font-size: calc(12px * var(--s));
   cursor: pointer;
 }
+.howto button:hover { background: rgba(255, 255, 255, 0.2); }
+
+.gate {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 28px 22px 48px;
+  background: #121316;
+  color: #d7dbe0;
+}
+.gate[hidden] { display: none; }
+.gate-card { max-width: 38em; }
+.gate-mark {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(220, 224, 230, 0.8);
+}
+.gate p { margin: 0 0 12px; line-height: 1.5; }
+.gate a { color: #eee; }
+html.too-small .stage,
+body.too-small .stage,
+body.unsupported .stage { visibility: hidden; }
 
 .power {
   position: absolute;

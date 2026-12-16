@@ -3,7 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tracker</title>
+  <title>Tracker — Polyend Tracker in the browser</title>
+  <meta name="description" content="The Polyend Tracker Community Edition firmware running in your browser. Sequence and sample a pattern without installing anything.">
+  <meta property="og:title" content="Tracker — Polyend Tracker in the browser">
+  <meta property="og:description" content="The Polyend Tracker Community Edition firmware running in your browser. Sequence and sample a pattern without installing anything.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://gucasbot.github.io/tracker/">
+  <meta property="og:image" content="https://gucasbot.github.io/tracker/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Tracker — Polyend Tracker in the browser">
+  <meta name="twitter:description" content="The Polyend Tracker Community Edition firmware running in your browser.">
+  <meta name="twitter:image" content="https://gucasbot.github.io/tracker/og.png">
   <link rel="icon" href="favicon.ico" sizes="32x32">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <style>html,body{background:#121316;margin:0}</style>
@@ -18,12 +28,20 @@
         s = sw / 800;
       }
       document.documentElement.style.setProperty("--s", String(s));
+      document.documentElement.classList.toggle("too-small", s < 0.72);
     })();
   </script>
   <link rel="stylesheet" href="style.css">
   <script src="coi-serviceworker.js"></script>
 </head>
 <body class="instrument">
+  <div class="gate" id="gate" hidden>
+    <div class="gate-card">
+      <p class="gate-mark">Tracker</p>
+      <p id="gate-text"></p>
+      <p><a href="about.html">credits</a></p>
+    </div>
+  </div>
   <div class="stage">
     <div class="device" id="device">
       <div class="topbar">
@@ -37,8 +55,12 @@
               <canvas id="screen" width="800" height="480"></canvas>
               <div class="sheen"></div>
               <div class="soft" id="soft"></div>
+              <div class="howto" id="howto" hidden>
+                <p>Scroll or drag the knob to move through a list. Keys under the screen pick a column. Hold ? for the computer keys.</p>
+                <button type="button" id="howto-dismiss">Got it</button>
+              </div>
               <button type="button" id="start" class="power">
-                <span class="power-label">Powering on…</span>
+                <span class="power-label">Loading the firmware…</span>
               </button>
             </div>
           </div>
@@ -46,7 +68,6 @@
           <div class="pads" id="pads"></div>
         </section>
         <section class="panel">
-          <p class="nudge" id="nudge">Scroll or drag the knob to move · keys under the screen pick a column <button type="button" id="nudge-dismiss">dismiss</button></p>
           <div class="cluster">
             <div class="keys cols-4 caps">
               <button type="button" class="key cap note" data-btn="18" data-hint="f11"><span>note</span></button>
