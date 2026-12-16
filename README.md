@@ -6,7 +6,7 @@ Live: https://gucasbot.github.io/tracker/
 
 ![The Tracker instrument in a browser, with the demo pattern on screen](screenshot.png)
 
-Click the screen to power on. A short demo pattern starts on its own. From there you can change steps, open the sample editor, and scroll any list with the trackpad.
+Click the screen to power on. A short demo pattern starts on its own. Arrow keys move through the pattern. Scroll or drag the jog to turn the encoder.
 
 ## Controls
 
@@ -14,8 +14,8 @@ Click the screen to power on. A short demo pattern starts on its own. From there
 | --- | --- |
 | Power on | Click the screen |
 | Screen keys 1–8 | Number keys 1–8, or the labels along the bottom of the screen |
-| Move a list or the pattern cursor | Scroll, drag the jog, or the arrow keys |
-| Device arrows | Alt and the arrow keys |
+| Pattern cursor, tracks, menus | Arrow keys |
+| Jog wheel | Scroll, drag the knob, Alt+Up/Down, or `[` and `]` |
 | Play / record | Space / Enter |
 | Delete, insert, copy | Backspace, Insert, Ctrl+C |
 | Params, performance, file, config, master | F1–F5 |

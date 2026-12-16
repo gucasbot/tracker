@@ -41,23 +41,15 @@
     soft.appendChild(hit);
   }
 
-  const howto = document.querySelector("#howto");
   const gate = document.querySelector("#gate");
   const gateText = document.querySelector("#gate-text");
   let steerPattern = false;
   let steered = false;
   let handsOn = false;
-  document.querySelector("#howto-dismiss").addEventListener("click", function (event) {
-    event.preventDefault();
-    event.stopPropagation();
-    howto.hidden = true;
-    try { localStorage.setItem("tracker-howto", "1"); } catch (err) {}
-  });
 
   const padHints = [];
   const padCodes = {
     KeyQ: 12, KeyW: 13, KeyE: 14, KeyR: 15, KeyT: 16, KeyY: 17, KeyU: 18, KeyI: 19, KeyO: 20, KeyP: 21,
-    BracketLeft: 22, BracketRight: 23,
     KeyA: 24, KeyS: 25, KeyD: 26, KeyF: 27, KeyG: 28, KeyH: 29, KeyJ: 30, KeyK: 31, KeyL: 32,
     Semicolon: 33, Quote: 34, Backslash: 35,
     KeyZ: 36, KeyX: 37, KeyC: 38, KeyV: 39, KeyB: 40, KeyN: 41, KeyM: 42,
@@ -65,7 +57,6 @@
   };
   const padNames = {
     KeyQ: "q", KeyW: "w", KeyE: "e", KeyR: "r", KeyT: "t", KeyY: "y", KeyU: "u", KeyI: "i", KeyO: "o", KeyP: "p",
-    BracketLeft: "[", BracketRight: "]",
     KeyA: "a", KeyS: "s", KeyD: "d", KeyF: "f", KeyG: "g", KeyH: "h", KeyJ: "j", KeyK: "k", KeyL: "l",
     Semicolon: ";", Quote: "'", Backslash: "\\",
     KeyZ: "z", KeyX: "x", KeyC: "c", KeyV: "v", KeyB: "b", KeyN: "n", KeyM: "m",
@@ -190,11 +181,6 @@
     startEl.classList.add("gone");
     startEl.disabled = true;
     wireMidi();
-    let seen = false;
-    try { seen = localStorage.getItem("tracker-howto") === "1"; } catch (err) {}
-    if (!seen) {
-      setTimeout(function () { howto.hidden = false; }, 2800);
-    }
   }
 
   async function boot() {
@@ -517,7 +503,7 @@
       if (!mod || !armed) {
         return;
       }
-      if (event.repeat && !event.code.startsWith("Arrow")) {
+      if (event.repeat && !event.code.startsWith("Arrow") && event.code !== "BracketLeft" && event.code !== "BracketRight") {
         return;
       }
       if (armed) {
@@ -525,17 +511,16 @@
       }
       if (event.code.startsWith("Arrow")) {
         event.preventDefault();
-        if (event.altKey) {
-          const arrows = { ArrowUp: 26, ArrowDown: 31, ArrowLeft: 30, ArrowRight: 32 };
-          if (!heldKeys.has(event.code)) {
-            heldKeys.add(event.code);
-            mod._tracker_push_button(arrows[event.code], 1);
-            mark("[data-btn='" + arrows[event.code] + "']", true);
-          }
-        } else if (!event.repeat || true) {
-          const dir = (event.code === "ArrowDown" || event.code === "ArrowRight") ? 1 : -1;
-          spinJog(dir);
+        if (event.altKey && (event.code === "ArrowUp" || event.code === "ArrowDown")) {
+          spinJog(event.code === "ArrowDown" ? 1 : -1);
+          return;
         }
+        if (event.altKey || event.ctrlKey || event.metaKey) {
+          return;
+        }
+        const arrows = { ArrowUp: 26, ArrowDown: 31, ArrowLeft: 30, ArrowRight: 32 };
+        tap(arrows[event.code]);
+        flash("[data-btn='" + arrows[event.code] + "']");
         return;
       }
       if (event.ctrlKey && event.code === "KeyC") {
@@ -558,6 +543,11 @@
         return;
       }
       if (event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+      if (event.code === "BracketLeft" || event.code === "BracketRight") {
+        event.preventDefault();
+        spinJog(event.code === "BracketRight" ? 1 : -1);
         return;
       }
       if (padCodes[event.code] != null) {
@@ -587,12 +577,6 @@
         return;
       }
       heldKeys.delete(event.code);
-      if (event.code.startsWith("Arrow") && event.altKey) {
-        const arrows = { ArrowUp: 26, ArrowDown: 31, ArrowLeft: 30, ArrowRight: 32 };
-        mod._tracker_push_button(arrows[event.code], 0);
-        mark("[data-btn='" + arrows[event.code] + "']", false);
-        return;
-      }
       if (padCodes[event.code] != null) {
         mod._tracker_push_pad(padCodes[event.code], 0);
         mark("[data-pad='" + padCodes[event.code] + "']", false);
