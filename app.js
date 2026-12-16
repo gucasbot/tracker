@@ -24,6 +24,7 @@
   const heldKeys = new Set();
 
   const screenKeys = document.querySelector("#screen-keys");
+  const soft = document.querySelector("#soft");
   for (let i = 0; i < 8; i++) {
     const el = document.createElement("button");
     el.type = "button";
@@ -33,7 +34,25 @@
     el.textContent = String(i + 1);
     el.setAttribute("aria-label", "screen " + (i + 1));
     screenKeys.appendChild(el);
+    const hit = document.createElement("button");
+    hit.type = "button";
+    hit.dataset.btn = String(i);
+    hit.setAttribute("aria-label", "screen " + (i + 1) + " on display");
+    soft.appendChild(hit);
   }
+
+  const nudge = document.querySelector("#nudge");
+  try {
+    if (localStorage.getItem("tracker-nudge") === "1") {
+      nudge.hidden = true;
+    }
+  } catch (err) {}
+  document.querySelector("#nudge-dismiss").addEventListener("click", function (event) {
+    event.preventDefault();
+    event.stopPropagation();
+    nudge.hidden = true;
+    try { localStorage.setItem("tracker-nudge", "1"); } catch (err) {}
+  });
 
   const padHints = [];
   const padCodes = {
@@ -74,7 +93,7 @@
 
   function fitScreen() {
     const foot = document.querySelector(".foot");
-    const footH = foot ? foot.offsetHeight : 24;
+    const footH = foot ? foot.offsetHeight : 22;
     const inset = 28;
     const availW = window.innerWidth - inset;
     const availH = window.innerHeight - footH - inset;
@@ -249,10 +268,15 @@
   }
 
   function mark(selector, on) {
-    const el = document.querySelector(selector);
-    if (el) {
+    document.querySelectorAll(selector).forEach(function (el) {
       el.classList.toggle("down", on);
-    }
+    });
+  }
+
+  function setDown(id, on) {
+    document.querySelectorAll("[data-btn='" + id + "']").forEach(function (el) {
+      el.classList.toggle("down", on);
+    });
   }
 
   function wireControls() {
@@ -267,14 +291,15 @@
           mod._tracker_resume_audio();
         }
         mod._tracker_push_button(id, 1);
-        el.classList.add("down");
+        noteButton(id);
+        setDown(id, true);
         try { el.setPointerCapture(event.pointerId); } catch (err) {}
       });
       const up = function () {
         if (mod) {
           mod._tracker_push_button(id, 0);
         }
-        el.classList.remove("down");
+        setDown(id, false);
       };
       el.addEventListener("pointerup", up);
       el.addEventListener("pointercancel", up);
@@ -305,7 +330,46 @@
     startEl.addEventListener("click", power);
   }
 
+  let sampleMain = false;
+  let preferList = false;
+  let listArmed = false;
+
+  function noteButton(id) {
+    if (id === 15) {
+      sampleMain = true;
+      preferList = true;
+      listArmed = false;
+      return;
+    }
+    if (id === 8 || id === 9 || id === 10 || id === 11 || id === 12 || id === 13 || id === 14 || id === 16 || id === 17 || id === 18 || id === 19 || id === 20 || id === 21 || id === 22) {
+      sampleMain = false;
+      return;
+    }
+    if (!sampleMain) {
+      return;
+    }
+    if (id === 0 || id === 1 || id === 2) {
+      preferList = false;
+      listArmed = false;
+    } else if (id === 6 || id === 7) {
+      preferList = true;
+      listArmed = true;
+    } else if (id === 5) {
+      sampleMain = false;
+    }
+  }
+
+  function ensureListFocus() {
+    if (!mod || !sampleMain || !preferList || listArmed) {
+      return;
+    }
+    mod._tracker_push_button(7, 1);
+    mod._tracker_push_button(7, 0);
+    listArmed = true;
+  }
+
   function spinJog(dir) {
+    ensureListFocus();
     jogAngle += dir * 16;
     rotor.style.transform = "rotate(" + jogAngle + "deg)";
     if (mod) {
@@ -339,12 +403,14 @@
       const step = 16;
       while (acc >= step) {
         acc -= step;
+        ensureListFocus();
         if (mod) {
           mod._tracker_push_encoder(1);
         }
       }
       while (acc <= -step) {
         acc += step;
+        ensureListFocus();
         if (mod) {
           mod._tracker_push_encoder(-1);
         }
@@ -357,16 +423,33 @@
     };
     jog.addEventListener("pointerup", end);
     jog.addEventListener("pointercancel", end);
-    window.addEventListener("wheel", function (event) {
+    let wheelAcc = 0;
+    const wheelPx = 16;
+    device.addEventListener("wheel", function (event) {
       if (!mod) {
         return;
       }
       event.preventDefault();
-      const delta = Math.sign(event.deltaY || event.deltaX);
-      if (delta) {
-        spinJog(delta > 0 ? -1 : 1);
+      let dy = event.deltaY;
+      let dx = event.deltaX;
+      if (event.deltaMode === 1) {
+        dy *= 32;
+        dx *= 32;
+      } else if (event.deltaMode === 2) {
+        dy *= 800;
+        dx *= 800;
       }
-    }, { passive: false });
+      const primary = Math.abs(dy) >= Math.abs(dx) ? dy : dx;
+      wheelAcc += primary;
+      while (wheelAcc >= wheelPx) {
+        wheelAcc -= wheelPx;
+        spinJog(1);
+      }
+      while (wheelAcc <= -wheelPx) {
+        wheelAcc += wheelPx;
+        spinJog(-1);
+      }
+    }, { passive: false, capture: true });
   }
 
   const codeButtons = {
@@ -402,7 +485,7 @@
             mark("[data-btn='" + arrows[event.code] + "']", true);
           }
         } else if (!event.repeat || true) {
-          const dir = (event.code === "ArrowUp" || event.code === "ArrowRight") ? 1 : -1;
+          const dir = (event.code === "ArrowDown" || event.code === "ArrowRight") ? 1 : -1;
           spinJog(dir);
         }
         return;
@@ -443,6 +526,7 @@
         if (!heldKeys.has(event.code)) {
           heldKeys.add(event.code);
           mod._tracker_push_button(codeButtons[event.code], 1);
+          noteButton(codeButtons[event.code]);
           mark("[data-btn='" + codeButtons[event.code] + "']", true);
         }
       }
@@ -475,15 +559,15 @@
   function tap(id) {
     mod._tracker_push_button(id, 1);
     mod._tracker_push_button(id, 0);
+    noteButton(id);
   }
 
   function flash(selector) {
-    const el = document.querySelector(selector);
-    if (!el) {
-      return;
-    }
-    el.classList.add("down");
-    setTimeout(function () { el.classList.remove("down"); }, 90);
+    const nodes = document.querySelectorAll(selector);
+    nodes.forEach(function (el) { el.classList.add("down"); });
+    setTimeout(function () {
+      nodes.forEach(function (el) { el.classList.remove("down"); });
+    }, 90);
   }
 
   function wireDrop() {

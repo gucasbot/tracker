@@ -9,7 +9,7 @@
   <style>html,body{background:#121316;margin:0}</style>
   <script>
     (function () {
-      var dw = 1224, dh = 720, foot = 24, inset = 28;
+      var dw = 1224, dh = 720, foot = 22, inset = 28;
       var s = Math.min((innerWidth - inset) / dw, (innerHeight - foot - inset) / dh);
       if (s >= 1) s = Math.max(1, Math.min(3, Math.floor(s)));
       else {
@@ -26,13 +26,17 @@
 <body class="instrument">
   <div class="stage">
     <div class="device" id="device">
-      <div class="mark" aria-hidden="true">Tracker</div>
+      <div class="topbar">
+        <div class="mark" aria-hidden="true">Tracker</div>
+        <button type="button" id="keys-toggle" class="keys-toggle" aria-pressed="false">keys ?</button>
+      </div>
       <div class="face">
         <section class="left">
           <div class="bezel">
             <div class="glass" id="glass">
               <canvas id="screen" width="800" height="480"></canvas>
               <div class="sheen"></div>
+              <div class="soft" id="soft"></div>
               <button type="button" id="start" class="power">
                 <span class="power-label">Powering on…</span>
               </button>
@@ -42,16 +46,13 @@
           <div class="pads" id="pads"></div>
         </section>
         <section class="panel">
+          <p class="nudge" id="nudge">Scroll or drag the knob to move · keys under the screen pick a column <button type="button" id="nudge-dismiss">dismiss</button></p>
           <div class="cluster">
             <div class="keys cols-4 caps">
               <button type="button" class="key cap note" data-btn="18" data-hint="f11"><span>note</span></button>
               <button type="button" class="key cap instr" data-btn="19" data-hint="f12"><span>instr</span></button>
               <button type="button" class="key cap fx" data-btn="21" data-hint="ctrl+="><span>fx</span></button>
               <button type="button" class="key cap fx2" data-btn="20" data-hint="ctrl+−"><span>fx2</span></button>
-            </div>
-            <div class="transport">
-              <button type="button" class="key play" data-btn="23" data-hint="space" aria-label="play"><svg viewBox="0 0 16 16"><path d="M5.6 3.4 12.6 8 5.6 12.6Z"/></svg></button>
-              <button type="button" class="key rec" data-btn="28" data-hint="enter" aria-label="record"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.3"/></svg></button>
             </div>
             <div class="keys cols-5">
               <div class="slot one"><span class="silk">params</span><button type="button" class="key" data-btn="8" data-hint="f1" aria-label="params"></button></div>
@@ -60,7 +61,7 @@
               <div class="slot one"><span class="silk">config</span><button type="button" class="key" data-btn="11" data-hint="f4" aria-label="config"></button></div>
               <div class="slot one"><span class="silk">master</span><button type="button" class="key" data-btn="12" data-hint="f5" aria-label="master"></button></div>
             </div>
-            <div class="keys cols-2">
+            <div class="keys modes">
               <div class="slot one"><span class="silk">song</span><button type="button" class="key" data-btn="17" data-hint="f10" aria-label="song"></button></div>
               <div class="slot one"><span class="silk">pattern</span><button type="button" class="key" data-btn="22" data-hint="`" aria-label="pattern"></button></div>
             </div>
@@ -78,7 +79,12 @@
             </div>
           </div>
           <div class="nav">
-            <div class="dpad" role="group" aria-label="arrows">
+            <div class="nav-side">
+              <div class="transport">
+                <button type="button" class="key play" data-btn="23" data-hint="space" aria-label="play"><svg viewBox="0 0 16 16"><path d="M5.6 3.4 12.6 8 5.6 12.6Z"/></svg></button>
+                <button type="button" class="key rec" data-btn="28" data-hint="enter" aria-label="record"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.3"/></svg></button>
+              </div>
+              <div class="dpad" role="group" aria-label="arrows">
               <span></span>
               <button type="button" class="key arr" data-btn="26" data-hint="alt+↑" aria-label="up"><svg viewBox="0 0 16 16"><path d="M8 3 13.2 12.4H2.8Z"/></svg></button>
               <span></span>
@@ -88,6 +94,7 @@
               <span></span>
               <button type="button" class="key arr" data-btn="31" data-hint="alt+↓" aria-label="down"><svg viewBox="0 0 16 16"><path d="M8 13 2.8 3.6h10.4Z"/></svg></button>
               <span></span>
+            </div>
             </div>
             <div class="jog" id="jog" role="slider" aria-label="jog wheel" aria-valuemin="0" aria-valuemax="0" tabindex="0">
               <div class="jog-rotor" id="jog-rotor">
@@ -176,7 +183,6 @@
   </div>
   <footer class="foot">
     <p>Polyend Tracker CE firmware running in your browser · WebAssembly + AudioWorklet <a href="about.html">credits</a></p>
-    <button type="button" id="keys-toggle" class="keys-toggle" aria-pressed="false">keys</button>
   </footer>
   <p id="status" class="sr">starting</p>
   <input id="wav-file" type="file" accept=".wav,audio/wav" hidden>
