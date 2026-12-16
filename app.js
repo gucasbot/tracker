@@ -1,76 +1,140 @@
 (function () {
-  const statusEl = document.querySelector("#status");
-  const startEl = document.querySelector("#start");
-  const device = document.querySelector("#device");
-  const screen = document.querySelector("#screen");
-  const ctx = screen.getContext("2d", { alpha: false });
-  const frame = ctx.createImageData(800, 480);
-
-  const screenKeys = document.querySelector("#screen-keys");
-  for (let i = 0; i < 8; i++) {
-    screenKeys.appendChild(button(String(i + 1), { "data-btn": String(i) }));
-  }
-
-  const keyNames = [
-    [8, "params"], [9, "perf"], [10, "file"], [11, "config"],
-    [12, "master"], [17, "song"], [18, "note"], [19, "instr"],
-    [20, "vol"], [21, "fx"], [22, "pattern"], [23, "play"],
-    [13, "load"], [14, "sample"], [15, "edit"], [16, "smp rec"],
-    [24, "copy"], [25, "insert"], [27, "delete"], [28, "rec"],
-    [29, "shift"]
-  ];
-  const keys = document.querySelector("#keys");
-  for (const [id, label] of keyNames) {
-    keys.appendChild(button(label, { "data-btn": String(id) }));
-  }
-
-  const padLabels = [
-    "", "", "", "", "", "", "", "", "", "", "", "",
-    "q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "[", "]",
-    "a", "s", "d", "f", "g", "h", "j", "k", "l", ";", "'", "\\",
-    "z", "x", "c", "v", "b", "n", "m", ",", ".", "/", "-", "="
-  ];
-  const pads = document.querySelector("#pads");
-  for (let i = 0; i < 48; i++) {
-    pads.appendChild(button(padLabels[i], { "data-pad": String(i) }));
-  }
-
-  function button(label, attrs) {
-    const el = document.createElement("button");
-    el.type = "button";
-    el.textContent = label;
-    for (const [key, value] of Object.entries(attrs)) {
-      el.setAttribute(key, value);
-    }
-    return el;
-  }
-
-  function say(text) {
-    statusEl.textContent = text;
-  }
-
-  if (!window.crossOriginIsolated || !window.SharedArrayBuffer) {
-    say("this page needs cross-origin isolation. reload once the service worker is active.");
-    startEl.hidden = true;
+  const path = location.pathname;
+  if (!path.endsWith("/") && !path.split("/").pop().includes(".")) {
+    location.replace(path + "/" + location.search + location.hash);
     return;
   }
 
-  const script = document.createElement("script");
-  script.src = "tracker.js";
-  script.onload = function () { boot().catch(function (error) { say(String(error)); }); };
-  script.onerror = function () { say("tracker.js did not load"); };
-  document.body.appendChild(script);
-
+  const statusEl = document.querySelector("#status");
+  const startEl = document.querySelector("#start");
+  const labelEl = document.querySelector(".power-label");
+  const device = document.querySelector("#device");
+  const screen = document.querySelector("#screen");
+  const glass = document.querySelector("#glass");
+  const rotor = document.querySelector("#jog-rotor");
+  const jog = document.querySelector("#jog");
+  const ctx = screen.getContext("2d", { alpha: false });
+  const frame = ctx.createImageData(800, 480);
   let mod = null;
   let output = null;
   let savedEpoch = 0;
   let lastSeq = -1;
+  let armed = false;
+  let jogAngle = 0;
   const heldKeys = new Set();
+
+  const screenKeys = document.querySelector("#screen-keys");
+  for (let i = 0; i < 8; i++) {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "key";
+    el.dataset.btn = String(i);
+    el.dataset.hint = String(i + 1);
+    el.textContent = String(i + 1);
+    el.setAttribute("aria-label", "screen " + (i + 1));
+    screenKeys.appendChild(el);
+  }
+
+  const padHints = [];
+  const padCodes = {
+    KeyQ: 12, KeyW: 13, KeyE: 14, KeyR: 15, KeyT: 16, KeyY: 17, KeyU: 18, KeyI: 19, KeyO: 20, KeyP: 21,
+    BracketLeft: 22, BracketRight: 23,
+    KeyA: 24, KeyS: 25, KeyD: 26, KeyF: 27, KeyG: 28, KeyH: 29, KeyJ: 30, KeyK: 31, KeyL: 32,
+    Semicolon: 33, Quote: 34, Backslash: 35,
+    KeyZ: 36, KeyX: 37, KeyC: 38, KeyV: 39, KeyB: 40, KeyN: 41, KeyM: 42,
+    Comma: 43, Period: 44, Slash: 45, Minus: 46, Equal: 47
+  };
+  const padNames = {
+    KeyQ: "q", KeyW: "w", KeyE: "e", KeyR: "r", KeyT: "t", KeyY: "y", KeyU: "u", KeyI: "i", KeyO: "o", KeyP: "p",
+    BracketLeft: "[", BracketRight: "]",
+    KeyA: "a", KeyS: "s", KeyD: "d", KeyF: "f", KeyG: "g", KeyH: "h", KeyJ: "j", KeyK: "k", KeyL: "l",
+    Semicolon: ";", Quote: "'", Backslash: "\\",
+    KeyZ: "z", KeyX: "x", KeyC: "c", KeyV: "v", KeyB: "b", KeyN: "n", KeyM: "m",
+    Comma: ",", Period: ".", Slash: "/", Minus: "-", Equal: "="
+  };
+  Object.keys(padCodes).forEach(function (code) { padHints[padCodes[code]] = padNames[code]; });
+  const pads = document.querySelector("#pads");
+  for (let i = 0; i < 48; i++) {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "pad";
+    el.dataset.pad = String(i);
+    if (padHints[i]) {
+      el.dataset.hint = padHints[i];
+    }
+    el.setAttribute("aria-label", "pad " + (i + 1));
+    pads.appendChild(el);
+  }
+
+  function say(text) {
+    if (statusEl) {
+      statusEl.textContent = text;
+    }
+  }
+
+  function fitScreen() {
+    const availW = window.innerWidth - 8;
+    const availH = window.innerHeight - 34;
+    let s = 1;
+    if (availW >= 1236 * 2 && availH >= 748 * 2) {
+      s = 2;
+    }
+    if (availW >= 1236 * 3 && availH >= 748 * 3) {
+      s = 3;
+    }
+    document.documentElement.style.setProperty("--s", String(s));
+    screen.style.width = (800 * s) + "px";
+    screen.style.height = (480 * s) + "px";
+  }
+  fitScreen();
+  window.addEventListener("resize", fitScreen);
+
+  const keysToggle = document.querySelector("#keys-toggle");
+  keysToggle.addEventListener("click", function () {
+    const on = document.body.classList.toggle("show-hints");
+    keysToggle.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+
+  if (!window.crossOriginIsolated || !window.SharedArrayBuffer) {
+    const reloads = Number(sessionStorage.getItem("tracker-coi-reloads") || "0");
+    labelEl.textContent = reloads >= 2 ? "Reload the page" : "Powering on…";
+    startEl.disabled = true;
+    say(labelEl.textContent);
+    return;
+  }
+
+  labelEl.textContent = "Powering on…";
+  startEl.disabled = true;
+
+  const script = document.createElement("script");
+  script.src = "tracker.js";
+  script.onload = function () { boot().catch(function (error) { fail(String(error)); }); };
+  script.onerror = function () { fail("tracker.js did not load"); };
+  document.body.appendChild(script);
+
+  function fail(text) {
+    labelEl.textContent = text;
+    startEl.disabled = true;
+    startEl.classList.remove("gone");
+    say(text);
+  }
+
+  function power() {
+    if (!mod) {
+      return;
+    }
+    armed = true;
+    mod._tracker_start_audio();
+    mod._tracker_resume_audio();
+    startEl.classList.add("gone");
+    startEl.disabled = true;
+    wireMidi();
+  }
 
   async function boot() {
     say("loading firmware");
     mod = await createTracker({
-      locateFile: function (path) { return path; },
+      locateFile: function (pathName) { return pathName; },
       print: function (text) { console.log(text); },
       printErr: function (text) { console.error(text); },
       onRuntimeInitialized: function () { loadDisk(this); }
@@ -78,11 +142,14 @@
     wireControls();
     wireKeys();
     wireDrop();
-    wireMidi();
-    mod._tracker_start_audio();
+    wireJog();
     requestAnimationFrame(paint);
     setInterval(flushDisk, 3000);
     setInterval(drainMidi, 20);
+    labelEl.textContent = "Click to power on";
+    startEl.disabled = false;
+    fitScreen();
+    say("ready");
   }
 
   async function loadDisk(runtime) {
@@ -174,17 +241,32 @@
     }
   }
 
+  function mark(selector, on) {
+    const el = document.querySelector(selector);
+    if (el) {
+      el.classList.toggle("down", on);
+    }
+  }
+
   function wireControls() {
     document.querySelectorAll("[data-btn]").forEach(function (el) {
       const id = Number(el.dataset.btn);
       el.addEventListener("pointerdown", function (event) {
+        if (!mod) {
+          return;
+        }
         event.preventDefault();
+        if (armed) {
+          mod._tracker_resume_audio();
+        }
         mod._tracker_push_button(id, 1);
         el.classList.add("down");
         try { el.setPointerCapture(event.pointerId); } catch (err) {}
       });
       const up = function () {
-        mod._tracker_push_button(id, 0);
+        if (mod) {
+          mod._tracker_push_button(id, 0);
+        }
         el.classList.remove("down");
       };
       el.addEventListener("pointerup", up);
@@ -193,20 +275,81 @@
     document.querySelectorAll("[data-pad]").forEach(function (el) {
       const id = Number(el.dataset.pad);
       el.addEventListener("pointerdown", function (event) {
+        if (!mod) {
+          return;
+        }
         event.preventDefault();
+        if (armed) {
+          mod._tracker_resume_audio();
+        }
         mod._tracker_push_pad(id, 1);
+        el.classList.add("down");
         try { el.setPointerCapture(event.pointerId); } catch (err) {}
       });
-      const up = function () { mod._tracker_push_pad(id, 0); };
+      const up = function () {
+        if (mod) {
+          mod._tracker_push_pad(id, 0);
+        }
+        el.classList.remove("down");
+      };
       el.addEventListener("pointerup", up);
       el.addEventListener("pointercancel", up);
     });
-    document.querySelectorAll("[data-jog]").forEach(function (el) {
-      el.addEventListener("pointerdown", function (event) {
-        event.preventDefault();
-        mod._tracker_push_encoder(Number(el.dataset.jog));
-      });
+    startEl.addEventListener("click", power);
+  }
+
+  function spinJog(dir) {
+    jogAngle += dir * 16;
+    rotor.style.transform = "rotate(" + jogAngle + "deg)";
+    if (mod) {
+      mod._tracker_push_encoder(dir);
+    }
+  }
+
+  function wireJog() {
+    let drag = null;
+    let acc = 0;
+    jog.addEventListener("pointerdown", function (event) {
+      if (armed && mod) {
+        mod._tracker_resume_audio();
+      }
+      drag = { x: event.clientX, y: event.clientY, id: event.pointerId };
+      acc = 0;
+      try { jog.setPointerCapture(event.pointerId); } catch (err) {}
     });
+    jog.addEventListener("pointermove", function (event) {
+      if (!drag || event.pointerId !== drag.id) {
+        return;
+      }
+      const dx = event.clientX - drag.x;
+      const dy = event.clientY - drag.y;
+      drag.x = event.clientX;
+      drag.y = event.clientY;
+      const delta = dx - dy;
+      jogAngle += delta * 0.7;
+      rotor.style.transform = "rotate(" + jogAngle + "deg)";
+      acc += delta;
+      const step = 16;
+      while (acc >= step) {
+        acc -= step;
+        if (mod) {
+          mod._tracker_push_encoder(1);
+        }
+      }
+      while (acc <= -step) {
+        acc += step;
+        if (mod) {
+          mod._tracker_push_encoder(-1);
+        }
+      }
+    });
+    const end = function (event) {
+      if (drag && event.pointerId === drag.id) {
+        drag = null;
+      }
+    };
+    jog.addEventListener("pointerup", end);
+    jog.addEventListener("pointercancel", end);
     window.addEventListener("wheel", function (event) {
       if (!mod) {
         return;
@@ -214,21 +357,9 @@
       event.preventDefault();
       const delta = Math.sign(event.deltaY || event.deltaX);
       if (delta) {
-        mod._tracker_push_encoder(delta > 0 ? -1 : 1);
+        spinJog(delta > 0 ? -1 : 1);
       }
     }, { passive: false });
-    startEl.addEventListener("click", resume);
-    window.addEventListener("keydown", resume, { once: false });
-  }
-
-  function resume() {
-    if (!mod) {
-      return;
-    }
-    mod._tracker_resume_audio();
-    if (mod._tracker_audio_state() === 1) {
-      startEl.hidden = true;
-    }
   }
 
   const codeButtons = {
@@ -237,22 +368,22 @@
     Backquote: 22, Space: 23, Enter: 28, Backspace: 27, Delete: 27, Insert: 25,
     ShiftLeft: 29, ShiftRight: 29
   };
-  const padCodes = {
-    KeyQ: 12, KeyW: 13, KeyE: 14, KeyR: 15, KeyT: 16, KeyY: 17, KeyU: 18, KeyI: 19, KeyO: 20, KeyP: 21,
-    BracketLeft: 22, BracketRight: 23,
-    KeyA: 24, KeyS: 25, KeyD: 26, KeyF: 27, KeyG: 28, KeyH: 29, KeyJ: 30, KeyK: 31, KeyL: 32,
-    Semicolon: 33, Quote: 34, Backslash: 35,
-    KeyZ: 36, KeyX: 37, KeyC: 38, KeyV: 39, KeyB: 40, KeyN: 41, KeyM: 42,
-    Comma: 43, Period: 44, Slash: 45, Minus: 46, Equal: 47
-  };
 
   function wireKeys() {
     window.addEventListener("keydown", function (event) {
-      if (!mod) {
+      if (event.key === "?" || (event.code === "Slash" && event.shiftKey)) {
+        document.body.classList.add("hint-hold");
+        event.preventDefault();
+        return;
+      }
+      if (!mod || !armed) {
         return;
       }
       if (event.repeat && !event.code.startsWith("Arrow")) {
         return;
+      }
+      if (armed) {
+        mod._tracker_resume_audio();
       }
       if (event.code.startsWith("Arrow")) {
         event.preventDefault();
@@ -261,10 +392,11 @@
           if (!heldKeys.has(event.code)) {
             heldKeys.add(event.code);
             mod._tracker_push_button(arrows[event.code], 1);
+            mark("[data-btn='" + arrows[event.code] + "']", true);
           }
         } else if (!event.repeat || true) {
           const dir = (event.code === "ArrowUp" || event.code === "ArrowRight") ? 1 : -1;
-          mod._tracker_push_encoder(dir);
+          spinJog(dir);
         }
         return;
       }
@@ -272,16 +404,19 @@
         event.preventDefault();
         mod._tracker_push_button(24, 1);
         mod._tracker_push_button(24, 0);
+        flash("[data-btn='24']");
         return;
       }
       if (event.ctrlKey && event.code === "Minus") {
         event.preventDefault();
         tap(20);
+        flash("[data-btn='20']");
         return;
       }
       if (event.ctrlKey && event.code === "Equal") {
         event.preventDefault();
         tap(21);
+        flash("[data-btn='21']");
         return;
       }
       if (event.ctrlKey || event.metaKey || event.altKey) {
@@ -292,6 +427,7 @@
         if (!heldKeys.has(event.code)) {
           heldKeys.add(event.code);
           mod._tracker_push_pad(padCodes[event.code], 1);
+          mark("[data-pad='" + padCodes[event.code] + "']", true);
         }
         return;
       }
@@ -300,10 +436,14 @@
         if (!heldKeys.has(event.code)) {
           heldKeys.add(event.code);
           mod._tracker_push_button(codeButtons[event.code], 1);
+          mark("[data-btn='" + codeButtons[event.code] + "']", true);
         }
       }
     });
     window.addEventListener("keyup", function (event) {
+      if (event.key === "?" || event.code === "Slash") {
+        document.body.classList.remove("hint-hold");
+      }
       if (!mod || !heldKeys.has(event.code)) {
         return;
       }
@@ -311,13 +451,16 @@
       if (event.code.startsWith("Arrow") && event.altKey) {
         const arrows = { ArrowUp: 26, ArrowDown: 31, ArrowLeft: 30, ArrowRight: 32 };
         mod._tracker_push_button(arrows[event.code], 0);
+        mark("[data-btn='" + arrows[event.code] + "']", false);
         return;
       }
       if (padCodes[event.code] != null) {
         mod._tracker_push_pad(padCodes[event.code], 0);
+        mark("[data-pad='" + padCodes[event.code] + "']", false);
       }
       if (codeButtons[event.code] != null) {
         mod._tracker_push_button(codeButtons[event.code], 0);
+        mark("[data-btn='" + codeButtons[event.code] + "']", false);
       }
     });
   }
@@ -325,6 +468,15 @@
   function tap(id) {
     mod._tracker_push_button(id, 1);
     mod._tracker_push_button(id, 0);
+  }
+
+  function flash(selector) {
+    const el = document.querySelector(selector);
+    if (!el) {
+      return;
+    }
+    el.classList.add("down");
+    setTimeout(function () { el.classList.remove("down"); }, 90);
   }
 
   function wireDrop() {
@@ -382,6 +534,9 @@
       const access = await navigator.requestMIDIAccess({ sysex: false });
       const attach = function (input) {
         input.onmidimessage = function (event) {
+          if (!mod) {
+            return;
+          }
           const status = event.data[0] || 0;
           const d1 = event.data[1] || 0;
           const d2 = event.data[2] || 0;
@@ -409,7 +564,7 @@
     while (mod._tracker_pop_midi(scratch, scratch + 4, scratch + 8, scratch + 12, scratch + 16)) {
       const type = view[1];
       const channel = (view[2] - 1) & 15;
-      const status = type >= 0xF0 ? type : (type | channel);
+      const status = type >= 0xF8 ? type : (type | channel);
       if (type >= 0xF8 || type === 0xC0 || type === 0xD0) {
         output.send(type >= 0xF8 ? [status] : [status, view[3] & 127]);
       } else {
@@ -417,8 +572,6 @@
       }
     }
   }
-
-  const stages = ["starting", "waiting for storage", "mounting the sd card", "booting the firmware", "running"];
 
   function paint() {
     if (mod) {
@@ -434,19 +587,17 @@
         }
       }
       document.querySelectorAll("[data-pad]").forEach(function (el) {
-        el.style.setProperty("--glow", String(mod._tracker_led(Number(el.dataset.pad)) / 255));
+        const led = mod._tracker_led(Number(el.dataset.pad)) / 255;
+        const pressed = el.classList.contains("down") ? 1 : 0;
+        const on = Math.max(led, pressed);
+        el.style.setProperty("--glow", String(on));
+        el.classList.toggle("lit", on > 0.08);
       });
       const stats = new Uint32Array(mod.HEAPU8.buffer, mod._tracker_audio_stats(), 8);
-      const stage = mod._tracker_boot_stage();
-      if (stage < 4) {
-        say(stages[stage] || "booting");
-      } else {
+      if (armed && mod._tracker_boot_stage() >= 4) {
         const avg = (stats[5] / 1000).toFixed(2);
         const peak = (stats[3] / 1000).toFixed(2);
         say("audio " + avg + " ms avg / " + peak + " ms peak / 2.90 ms · " + stats[0] + " callbacks · " + stats[1] + " underruns");
-      }
-      if (mod._tracker_audio_state() === 1) {
-        startEl.hidden = true;
       }
       if (mod._tracker_reset_requested()) {
         window.location.reload();

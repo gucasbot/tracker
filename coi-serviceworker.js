@@ -1,6 +1,8 @@
 /* Cross-origin isolation for GitHub Pages and other static hosts.
    Adapted from the MIT-licensed coi-serviceworker approach: the worker
-   rewrites responses with COOP/COEP so SharedArrayBuffer is available. */
+   rewrites responses with COOP/COEP so SharedArrayBuffer is available.
+   Content-Encoding is dropped so a gzipped GitHub Pages asset is not
+   decoded a second time. Scope follows the script, including /tracker/. */
 (function () {
   if (typeof window === "undefined") {
     self.addEventListener("install", function () { self.skipWaiting(); });
@@ -19,6 +21,8 @@
         headers.set("Cross-Origin-Embedder-Policy", "require-corp");
         headers.set("Cross-Origin-Opener-Policy", "same-origin");
         headers.set("Cross-Origin-Resource-Policy", "cross-origin");
+        headers.delete("content-encoding");
+        headers.delete("content-length");
         return new Response(response.body, {
           status: response.status,
           statusText: response.statusText,
@@ -41,7 +45,8 @@
   }
   const key = "tracker-coi-reloads";
   const reloads = Number(sessionStorage.getItem(key) || "0");
-  navigator.serviceWorker.register(script).then(function (registration) {
+  const scopeUrl = new URL("./", script);
+  navigator.serviceWorker.register(script, { scope: scopeUrl.href, updateViaCache: "none" }).then(function (registration) {
     if (registration.active && !navigator.serviceWorker.controller && reloads < 2) {
       sessionStorage.setItem(key, String(reloads + 1));
       window.location.reload();
@@ -55,5 +60,7 @@
         }
       });
     }
+  }).catch(function (error) {
+    console.error(error);
   });
 })();
