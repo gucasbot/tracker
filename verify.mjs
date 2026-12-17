@@ -263,6 +263,49 @@ function listSelectionTop(buf) {
   return null;
 }
 
+
+// Transport icon in the firmware header: the "playing" loop arrow spans ~16 px,
+// the "stopped" pause bars span ~8 px (x 370..389, y 4..23).
+function transportSpan(buf) {
+  let min = 999, max = -1;
+  for (let y = 4; y < 24; y++) for (let x = 370; x < 390; x++) {
+    const [r, g, b] = px(buf, x, y);
+    if ((r + g + b) / 3 > 100) { if (x < min) min = x; if (x > max) max = x; }
+  }
+  return max < 0 ? 0 : max - min + 1;
+}
+const isStopped = (buf) => { const s = transportSpan(buf); return s > 0 && s <= 10; };
+
+// Make sure the firmware is sitting on Pattern 1 with playback stopped and the
+// green cursor visible, and stays that way, before the input checks run.
+async function settlePatternStopped(tab) {
+  const log = [];
+  for (let attempt = 0; attempt < 6; attempt++) {
+    let buf = await tab.pixels();
+    if (titleHash(buf) !== TITLE.pattern1) {
+      log.push("on " + nameOf(titleHash(buf)) + ", pressing Pattern");
+      await tab.click("[data-btn='22']");
+      await sleep(800);
+      buf = await tab.pixels();
+      if (titleHash(buf) !== TITLE.pattern1) continue;
+    }
+    if (!isStopped(buf)) {
+      await tab.eval(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); });
+      await tab.click("[data-btn='23']");
+      await sleep(700);
+    }
+    let stable = true;
+    for (let i = 0; i < 5; i++) {
+      buf = await tab.pixels();
+      if (titleHash(buf) !== TITLE.pattern1 || !isStopped(buf) || !cursor(buf)) { stable = false; break; }
+      await sleep(200);
+    }
+    if (stable) { log.push("Pattern 1 stopped, cursor visible, stable 1 s"); return { ok: true, log }; }
+    log.push("not settled (screen " + nameOf(titleHash(buf)) + ", stopped=" + isStopped(buf) + ", cursor=" + !!cursor(buf) + ")");
+  }
+  return { ok: false, log };
+}
+
 const statusText = (tab) => tab.eval(() => document.querySelector("#status")?.textContent || "");
 
 // ---------- main ----------
@@ -350,9 +393,10 @@ try {
     + "; jog=" + (layout.jog ? JSON.stringify(layout.jogRect) : "missing") + " in view=" + layout.jogInView
     + "; scrollWidth=" + layout.scrollW + "/" + layout.innerW, Date.now() - t);
 
-  // Stop the demo pattern so the pattern screen is static for the input checks.
-  await tab.key(" ", "Space", 32);
-  await sleep(700);
+  // Settle on Pattern 1 with playback stopped so the pattern screen is static for the input checks.
+  t = Date.now();
+  const settled = await settlePatternStopped(tab);
+  console.log("settle: " + (settled.ok ? "ok" : "FAILED") + " (" + settled.log.join("; ") + ", " + (Date.now() - t) + " ms)");
 
   // d. bare ArrowRight moves the cursor
   t = Date.now();
@@ -387,7 +431,8 @@ try {
   t = Date.now();
   await tab.click("[data-btn='15']");
   await sleep(1200);
-  const s0 = await tab.pixels();
+  let s0 = await tab.pixels();
+  for (let i = 0; i < 10 && listSelectionTop(s0) === null; i++) { await sleep(300); s0 = await tab.pixels(); }
   await tab.saveCanvas("06-sample-editor.png");
   const dev = await tab.rect("#device");
   const wx = dev.x + dev.w * 0.3, wy = dev.y + dev.h * 0.3;
