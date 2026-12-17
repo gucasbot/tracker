@@ -32,18 +32,33 @@
     el.dataset.btn = String(i);
     el.dataset.hint = String(i + 1);
     el.setAttribute("aria-label", "screen " + (i + 1));
+    el.tabIndex = -1;
     screenKeys.appendChild(el);
     const hit = document.createElement("button");
     hit.type = "button";
     hit.dataset.btn = String(i);
     hit.setAttribute("aria-label", "screen " + (i + 1) + " on display");
+    hit.tabIndex = -1;
     soft.appendChild(hit);
   }
 
   const gate = document.querySelector("#gate");
   const gateText = document.querySelector("#gate-text");
-  let steerPattern = false;
-  let steered = false;
+  // Cold-boot guard. The firmware finishes booting on Pattern 1, but a moment
+  // later (racing the "demo pattern is playing" message) its own startup code
+  // can switch to the Sample Loader. A one-shot Pattern press could land before
+  // that switch and get overridden. Instead, watch the presented frames and,
+  // until the player touches a control, steer back to Pattern whenever the
+  // Sample Loader title appears. The guard closes on first input or once
+  // Pattern has been on screen, unchallenged, for BOOT_SETTLE_MS.
+  const SAMPLE_LOADER_TITLE = "000f4c04";
+  const BOOT_SETTLE_MS = 2500;
+  const BOOT_GUARD_MAX_MS = 15000;
+  let bootGuard = false;
+  let bootGuardStart = 0;
+  let bootPatternSince = 0;
+  let bootLastSteer = 0;
+  let bootSteers = 0;
   let handsOn = false;
 
   const padHints = [];
@@ -63,6 +78,8 @@
   };
   Object.keys(padCodes).forEach(function (code) { padHints[padCodes[code]] = padNames[code]; });
   const pads = document.querySelector("#pads");
+  const padEls = [];
+  const padGlow = [];
   for (let i = 0; i < 48; i++) {
     const el = document.createElement("button");
     el.type = "button";
@@ -72,7 +89,10 @@
       el.dataset.hint = padHints[i];
     }
     el.setAttribute("aria-label", "pad " + (i + 1));
+    el.tabIndex = -1;
     pads.appendChild(el);
+    padEls.push(el);
+    padGlow.push(-1);
   }
 
   function say(text) {
@@ -115,7 +135,10 @@
   window.addEventListener("resize", fitScreen);
 
   const keysToggle = document.querySelector("#keys-toggle");
-  keysToggle.addEventListener("click", function () {
+  keysToggle.addEventListener("click", function (event) {
+    if (event.detail > 0) {
+      keysToggle.blur();
+    }
     const on = document.body.classList.toggle("show-hints");
     keysToggle.setAttribute("aria-pressed", on ? "true" : "false");
   });
@@ -188,8 +211,9 @@
       locateFile: function (pathName) { return pathName; },
       print: function (text) {
         console.log(text);
-        if (String(text).indexOf("demo pattern is playing") !== -1) {
-          steerPattern = true;
+        if (String(text).indexOf("demo pattern is playing") !== -1 && !handsOn) {
+          bootGuard = true;
+          bootGuardStart = performance.now();
         }
       },
       printErr: function (text) { console.error(text); },
@@ -309,6 +333,19 @@
     });
   }
 
+  // Hardware controls act on pointerdown and must never keep keyboard focus:
+  // a focused <button> would turn Space/Enter into a click on itself instead
+  // of Play/Rec. They are tabindex=-1, and any focus they get is dropped.
+  document.querySelectorAll("[data-btn], [data-pad]").forEach(function (el) {
+    el.tabIndex = -1;
+  });
+  document.addEventListener("focusin", function (event) {
+    const t = event.target;
+    if (t && t.closest && t.closest("[data-btn], [data-pad]")) {
+      t.blur();
+    }
+  });
+
   function wireControls() {
     document.querySelectorAll("[data-btn]").forEach(function (el) {
       const id = Number(el.dataset.btn);
@@ -352,11 +389,15 @@
         if (armed) {
           mod._tracker_resume_audio();
         }
+        touched();
         mod._tracker_push_pad(id, 1);
         el.classList.add("down");
         try { el.setPointerCapture(event.pointerId); } catch (err) {}
       });
       const up = function () {
+        if (!el.classList.contains("down")) {
+          return;
+        }
         if (mod) {
           mod._tracker_push_pad(id, 0);
         }
@@ -364,6 +405,7 @@
       };
       el.addEventListener("pointerup", up);
       el.addEventListener("pointercancel", up);
+      el.addEventListener("lostpointercapture", up);
     });
     startEl.addEventListener("click", power);
   }
@@ -372,10 +414,56 @@
   let preferList = false;
   let listArmed = false;
 
-  function noteButton(id) {
-    if (!steered) {
-      handsOn = true;
+  function touched() {
+    handsOn = true;
+    if (bootGuard) {
+      endBootGuard("input");
     }
+  }
+
+  function endBootGuard(reason) {
+    bootGuard = false;
+    document.documentElement.dataset.boot = reason + ":" + bootSteers;
+  }
+
+  // FNV-1a over the thresholded title text in the top-left of the display.
+  function titleHash(px) {
+    let h = 0x811c9dc5;
+    for (let y = 2; y < 28; y++) {
+      for (let x = 4; x < 200; x++) {
+        const i = (y * 800 + x) * 4;
+        h ^= (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) > 110 ? 1 : 0;
+        h = Math.imul(h, 0x01000193) >>> 0;
+      }
+    }
+    return h.toString(16).padStart(8, "0");
+  }
+
+  function guardBoot(px) {
+    const now = performance.now();
+    if (handsOn || now - bootGuardStart > BOOT_GUARD_MAX_MS) {
+      endBootGuard(handsOn ? "input" : "timeout");
+      return;
+    }
+    if (titleHash(px) === SAMPLE_LOADER_TITLE) {
+      bootPatternSince = 0;
+      if (now - bootLastSteer > 300) {
+        bootLastSteer = now;
+        bootSteers++;
+        mod._tracker_push_button(22, 1);
+        mod._tracker_push_button(22, 0);
+      }
+      return;
+    }
+    if (!bootPatternSince) {
+      bootPatternSince = now;
+    } else if (now - bootPatternSince > BOOT_SETTLE_MS) {
+      endBootGuard("settled");
+    }
+  }
+
+  function noteButton(id) {
+    touched();
     if (id === 15) {
       sampleMain = true;
       preferList = true;
@@ -410,6 +498,7 @@
   }
 
   function spinJog(dir) {
+    touched();
     ensureListFocus();
     jogAngle += dir * 16;
     rotor.style.transform = "rotate(" + jogAngle + "deg)";
@@ -425,6 +514,8 @@
       if (armed && mod) {
         mod._tracker_resume_audio();
       }
+      event.preventDefault();
+      touched();
       drag = { x: event.clientX, y: event.clientY, id: event.pointerId };
       acc = 0;
       try { jog.setPointerCapture(event.pointerId); } catch (err) {}
@@ -507,6 +598,11 @@
         event.preventDefault();
         return;
       }
+      if (mod && !armed && !startEl.disabled && (event.code === "Space" || event.code === "Enter")) {
+        event.preventDefault();
+        power();
+        return;
+      }
       if (!mod || !armed) {
         return;
       }
@@ -561,6 +657,7 @@
         event.preventDefault();
         if (!heldKeys.has(event.code)) {
           heldKeys.add(event.code);
+          touched();
           mod._tracker_push_pad(padCodes[event.code], 1);
           mark("[data-pad='" + padCodes[event.code] + "']", true);
         }
@@ -583,6 +680,7 @@
       if (!mod || !heldKeys.has(event.code)) {
         return;
       }
+      event.preventDefault();
       heldKeys.delete(event.code);
       if (padCodes[event.code] != null) {
         mod._tracker_push_pad(padCodes[event.code], 0);
@@ -594,6 +692,24 @@
       }
     });
   }
+
+  window.addEventListener("blur", function () {
+    document.body.classList.remove("hint-hold");
+    if (!mod) {
+      heldKeys.clear();
+      return;
+    }
+    heldKeys.forEach(function (code) {
+      if (padCodes[code] != null) {
+        mod._tracker_push_pad(padCodes[code], 0);
+        mark("[data-pad='" + padCodes[code] + "']", false);
+      } else if (codeButtons[code] != null) {
+        mod._tracker_push_button(codeButtons[code], 0);
+        mark("[data-btn='" + codeButtons[code] + "']", false);
+      }
+    });
+    heldKeys.clear();
+  });
 
   function tap(id) {
     mod._tracker_push_button(id, 1);
@@ -706,12 +822,6 @@
   }
 
   function paint() {
-    if (steerPattern && !steered && !handsOn && mod) {
-      steered = true;
-      mod._tracker_push_button(22, 1);
-      mod._tracker_push_button(22, 0);
-      noteButton(22);
-    }
     if (mod) {
       const seqPtr = mod._tracker_frame_seq_ptr();
       const seqView = new Int32Array(mod.HEAPU8.buffer, seqPtr, 1);
@@ -722,15 +832,22 @@
         if (Atomics.load(seqView, 0) === s1) {
           ctx.putImageData(frame, 0, 0);
           lastSeq = s1;
+          if (bootGuard) {
+            guardBoot(frame.data);
+          }
         }
       }
-      document.querySelectorAll("[data-pad]").forEach(function (el) {
-        const led = mod._tracker_led(Number(el.dataset.pad)) / 255;
-        const pressed = el.classList.contains("down") ? 1 : 0;
-        const on = Math.max(led, pressed);
-        el.style.setProperty("--glow", String(on));
-        el.classList.toggle("lit", on > 0.08);
-      });
+      for (let i = 0; i < padEls.length; i++) {
+        const el = padEls[i];
+        const led = mod._tracker_led(i) / 255;
+        const on = Math.max(led, el.classList.contains("down") ? 1 : 0);
+        const q = Math.round(on * 20) / 20;
+        if (q !== padGlow[i]) {
+          padGlow[i] = q;
+          el.style.setProperty("--glow", String(q));
+          el.classList.toggle("lit", q > 0.08);
+        }
+      }
       const stats = new Uint32Array(mod.HEAPU8.buffer, mod._tracker_audio_stats(), 8);
       if (armed && mod._tracker_boot_stage() >= 4) {
         const avg = (stats[5] / 1000).toFixed(2);
